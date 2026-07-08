@@ -1,0 +1,19 @@
+blank_issues_enabled: false
+
+contact_links:
+  - name: "Support"
+    url: "https://github.com/ios-ioe/VaidyaAI/issues/new?labels=support&template=bug_report.md"
+    about: "Use this for help, usage questions, or triage requests."
+
+issue_template:
+  - name: "Bug report"
+    about: "Create a report to help us improve"
+    title: "[BUG] "
+    labels: ["bug"]
+    template: "bug_report.md"
+
+  - name: "Feature request"
+    about: "Suggest an idea to improve the project"
+    title: "[FEATURE] "
+    labels: ["enhancement"]
+    template: "feature_request.md"
