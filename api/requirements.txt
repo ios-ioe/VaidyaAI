@@ -5,3 +5,11 @@ uvicorn[standard]>=0.29.0
 pinecone>=3.0.0
 httpx>=0.27.0
 pydantic-settings>=2.0.0
+
+## AI Scribe
+python-multipart>=0.0.9   # audio file upload for /api/scribe/transcribe
+openai>=1.40.0            # client used for Groq (Whisper) and Mistral
+# faster-whisper>=1.0.0   # optional: only for STT_PROVIDER=local (offline, slower)
+
+## Tests
+pytest>=8.0.0

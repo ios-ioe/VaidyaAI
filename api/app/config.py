@@ -18,5 +18,18 @@ class Settings(BaseSettings):
 
     embedding_model: str = "mistral-embed"
 
+    stt_provider: str = "groq"  # "groq" | "local"
+    groq_api_key: str = ""
+    whisper_model: str = "whisper-large-v3"
+    local_whisper_size: str = "small"
+
+    mistral_api_key: str = ""
+    mistral_model: str = "mistral-small-latest"
+
+    max_audio_mb: int = 24  # Groq free tier rejects files > 25 MB
+    cors_origins: str = "http://localhost:3000"
+
+
+settings = Settings()
 
 settings = Settings()

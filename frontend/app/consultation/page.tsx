@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader } from '@/components/Card'
 import { Badge } from '@/components/Badge'
 import { Button } from '@/components/Button'
 import { Heading, Body, Label } from '@/components/Typography'
+import { ScribePanel } from '@/components/scribe/ScribePanel'
 
 const ConsultationPage = () => {
   const [consultationTime, setConsultationTime] = useState('12:45')

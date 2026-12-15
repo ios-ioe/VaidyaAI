@@ -1,275 +1,196 @@
 'use client'
 
 import React from 'react'
+import Link from 'next/link'
 import { AppShell } from '@/components/AppShell'
 import { Card, CardContent, CardHeader } from '@/components/Card'
-import { Badge } from '@/components/Badge'
 import { Button } from '@/components/Button'
 import { Heading, Body, Label } from '@/components/Typography'
+import { loadLastAssessment, type StoredAssessment } from '@/lib/assessmentStore'
+import { donutSegments, topScore } from '@/lib/assessmentView'
 
-export default function PrakrtiAssessment() {
-  const [activeTab, setActiveTab] = React.useState('summary')
-
+function DoshaBar({ label, pct, textClass, barClass }: { label: string; pct: number; textClass: string; barClass: string }) {
+  const value = Math.round(pct)
   return (
+    <div>
+      <div className="flex justify-between items-center mb-2">
+        <Label className={`${textClass} font-medium`}>{label}</Label>
+        <span className="text-sm font-bold text-ink">{value}%</span>
+      </div>
+      <div className="w-full h-2 bg-parchment rounded-full overflow-hidden">
+        <div className={`h-full ${barClass}`} style={{ width: `${Math.min(100, Math.max(0, pct))}%` }} />
+      </div>
+    </div>
+  )
+}
+
+export default function PrakritiAssessment() {
+  const [stored, setStored] = React.useState<StoredAssessment | null>(null)
+  const [loaded, setLoaded] = React.useState(false)
+
+  React.useEffect(() => {
+    setStored(loadLastAssessment())
+    setLoaded(true)
+  }, [])
+
+  const shell = (children: React.ReactNode) => (
     <AppShell clinicName="VaidyaAI Clinical Platform" userName="Dr. Sharma">
+      {children}
+    </AppShell>
+  )
+
+  if (!loaded) return shell(<div className="space-y-6" />)
+
+  if (!stored) {
+    return shell(
       <div className="space-y-6">
-        {/* Breadcrumb & Header */}
-        <div>
-          <div className="flex items-center gap-2 text-muted-foreground mb-2 text-sm">
-            <span>Patients</span>
-            <span className="text-muted-foreground">/</span>
-            <span>Arjun Mehta</span>
-            <span className="text-muted-foreground">/</span>
-            <span className="text-maroon font-medium">Prakriti Assessment</span>
-          </div>
-          <Heading level={2}>Patient Constitution (Prakriti)</Heading>
+        <Heading level={2}>Patient Constitution (Prakriti)</Heading>
+        <Card>
+          <CardContent className="pt-6 space-y-3">
+            <Heading level={3} className="text-maroon">No assessment yet</Heading>
+            <Body className="text-muted-foreground">
+              Record a consultation in the AI Scribe, then choose Run Prakriti assessment. The result appears here.
+            </Body>
+            <Link href="/consultation">
+              <Button variant="primary" size="md">Go to consultation</Button>
+            </Link>
+          </CardContent>
+        </Card>
+      </div>
+    )
+  }
+
+  const { result, patientName, savedAt } = stored
+  const p = result.prakriti
+  const v = result.vikriti
+  const segments = donutSegments(p)
+
+  return shell(
+    <div className="space-y-6">
+      {/* Breadcrumb & Header */}
+      <div>
+        <div className="flex items-center gap-2 text-muted-foreground mb-2 text-sm">
+          <span>Patients</span>
+          <span className="text-muted-foreground">/</span>
+          <span>{patientName ?? 'Patient'}</span>
+          <span className="text-muted-foreground">/</span>
+          <span className="text-maroon font-medium">Prakriti Assessment</span>
         </div>
+        <Heading level={2}>Patient Constitution (Prakriti)</Heading>
+        <Body size="sm" className="text-muted-foreground">
+          Assessed {new Date(savedAt).toLocaleString()}
+        </Body>
+      </div>
 
-        {/* Main Assessment Card */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          {/* Left Section: Dosha Wheel & Summary */}
-          <div className="lg:col-span-2">
-            <Card>
-              <CardContent className="pt-6">
-                <div className="flex flex-col md:flex-row gap-8 items-center">
-                  {/* Dosha Radial Chart */}
-                  <div className="flex-shrink-0 w-64 h-64 relative flex items-center justify-center">
-                    <svg className="w-full h-full transform -rotate-90" viewBox="0 0 140 140">
-                      {/* Center circle */}
-                      <circle cx="70" cy="70" r="50" fill="white" stroke="#E8DDD0" strokeWidth="2" />
-                      
-                      {/* Pitta (Maroon) - 42% */}
+      <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+        {/* Left: donut + reasoning */}
+        <div className="lg:col-span-2 space-y-6">
+          <Card>
+            <CardContent className="pt-6">
+              <div className="flex flex-col md:flex-row gap-8 items-center">
+                <div className="flex-shrink-0 w-64 h-64 relative flex items-center justify-center">
+                  <svg className="w-full h-full transform -rotate-90" viewBox="0 0 140 140" role="img" aria-label={`Prakriti ${p.type}`}>
+                    <circle cx="70" cy="70" r="50" fill="white" stroke="#E8DDD0" strokeWidth="2" />
+                    {segments.map((s) => (
                       <circle
+                        key={s.key}
                         cx="70"
                         cy="70"
                         r="50"
                         fill="transparent"
-                        stroke="#6B1E23"
+                        stroke={s.color}
                         strokeWidth="14"
-                        strokeDasharray="132 314"
-                        strokeDashoffset="0"
+                        strokeDasharray={s.dasharray}
+                        strokeDashoffset={s.dashoffset}
                       />
-                      
-                      {/* Vata (Gold) - 38% */}
-                      <circle
-                        cx="70"
-                        cy="70"
-                        r="50"
-                        fill="transparent"
-                        stroke="#D4A857"
-                        strokeWidth="14"
-                        strokeDasharray="119.3 314"
-                        strokeDashoffset="-132"
-                      />
-                      
-                      {/* Kapha (Sage) - 20% */}
-                      <circle
-                        cx="70"
-                        cy="70"
-                        r="50"
-                        fill="transparent"
-                        stroke="#4A6B5A"
-                        strokeWidth="14"
-                        strokeDasharray="62.8 314"
-                        strokeDashoffset="-251.3"
-                      />
-                    </svg>
-                    
-                    {/* Center text */}
-                    <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
-                      <Label className="text-xs uppercase tracking-widest text-muted-foreground">Dominant</Label>
-                      <Heading level={3} className="text-maroon">Pitta-Vata</Heading>
-                      <Label className="text-gold font-medium">64% Intensity</Label>
-                    </div>
-                  </div>
-
-                  {/* Summary Text */}
-                  <div className="flex-1">
-                    <div className="flex items-center gap-2 mb-4">
-                      <div className="w-3 h-3 rounded-full bg-maroon"></div>
-                      <Heading level={3}>Assessment Summary</Heading>
-                    </div>
-                    <p className="italic text-ink mb-4 leading-relaxed">
-                      "The patient exhibits a strong Pitta-Vata duality, manifesting as heightened metabolic heat tempered by nervous system irregularity. Digestion is sharp but prone to acidity, while physical energy oscillates between intense focus and rapid depletion."
-                    </p>
-                    <Body className="text-muted-foreground">
-                      Clinical observation suggests an imbalance in Ranjaka Pitta, potentially exacerbated by environmental stressors. Recommend stabilizing the central nervous system before addressing gastrointestinal heat.
-                    </Body>
+                    ))}
+                  </svg>
+                  <div className="absolute inset-0 flex flex-col items-center justify-center text-center">
+                    <Label className="text-xs text-muted-foreground">Dominant</Label>
+                    <Heading level={3} className="text-maroon">{p.type}</Heading>
+                    <Label className="text-gold font-medium">{topScore(p)}% {p.dominant}</Label>
                   </div>
                 </div>
 
-                {/* Symptom Tags */}
+                <div className="flex-1">
+                  <div className="flex items-center gap-2 mb-4">
+                    <div className="w-3 h-3 rounded-full bg-maroon"></div>
+                    <Heading level={3}>Assessment Summary</Heading>
+                  </div>
+                  <p className="text-ink leading-relaxed whitespace-pre-line">{result.reasoning}</p>
+                </div>
+              </div>
+
+              {result.extracted_keywords.length > 0 && (
                 <div className="mt-8 pt-6 border-t border-border">
-                  <Label className="block mb-4">Observed Clinical Markers</Label>
+                  <Label className="block mb-4">Symptoms picked up from the consultation</Label>
                   <div className="flex flex-wrap gap-3">
-                    <span className="px-4 py-2 rounded-full bg-parchment border border-border text-ink text-sm flex items-center gap-2">
-                      💧 Dry Skin
-                    </span>
-                    <span className="px-4 py-2 rounded-full bg-maroon/10 border border-maroon/20 text-maroon text-sm flex items-center gap-2">
-                      🔥 Sharp Digestion
-                    </span>
-                    <span className="px-4 py-2 rounded-full bg-gold/10 border border-gold/20 text-ink text-sm flex items-center gap-2">
-                      ⚡ Rapid Speech
-                    </span>
-                    <span className="px-4 py-2 rounded-full bg-sage/10 border border-sage/20 text-sage text-sm flex items-center gap-2">
-                      ❄️ Cold Extremities
-                    </span>
-                    <span className="px-4 py-2 rounded-full bg-parchment border border-border text-ink text-sm flex items-center gap-2">
-                      👁️ Reddened Sclera
-                    </span>
+                    {result.extracted_keywords.map((k) => (
+                      <span key={k} className="px-4 py-2 rounded-full bg-parchment border border-border text-ink text-sm">
+                        {k}
+                      </span>
+                    ))}
                   </div>
                 </div>
-              </CardContent>
-            </Card>
-          </div>
+              )}
+            </CardContent>
+          </Card>
 
-          {/* Right Section: Dosha Details & CTA */}
-          <div className="space-y-4">
-            {/* Dosha Breakdown */}
+          {result.citations.length > 0 && (
             <Card>
               <CardHeader>
-                <Label className="text-maroon font-bold">Detailed Dosha Mix</Label>
+                <Heading level={3}>Classical text references</Heading>
               </CardHeader>
               <CardContent className="space-y-4">
-                {/* Pitta */}
-                <div>
-                  <div className="flex justify-between items-center mb-2">
-                    <Label className="text-maroon font-medium">Pitta (Fire/Water)</Label>
-                    <span className="text-sm font-bold text-ink">42%</span>
+                {result.citations.map((c, i) => (
+                  <div key={i} className="border-b border-border pb-3 last:border-0 last:pb-0">
+                    <div className="flex justify-between gap-3">
+                      <Label className="text-maroon">{c.source}</Label>
+                      <span className="text-xs text-muted-foreground">{Math.round(c.relevance * 100)}% match</span>
+                    </div>
+                    <Body size="sm" className="mt-1 text-muted-foreground">{c.text}</Body>
                   </div>
-                  <div className="w-full h-2 bg-parchment rounded-full overflow-hidden">
-                    <div className="h-full bg-maroon" style={{ width: '42%' }}></div>
-                  </div>
-                </div>
-
-                {/* Vata */}
-                <div>
-                  <div className="flex justify-between items-center mb-2">
-                    <Label className="text-gold font-medium">Vata (Air/Ether)</Label>
-                    <span className="text-sm font-bold text-ink">38%</span>
-                  </div>
-                  <div className="w-full h-2 bg-parchment rounded-full overflow-hidden">
-                    <div className="h-full bg-gold" style={{ width: '38%' }}></div>
-                  </div>
-                </div>
-
-                {/* Kapha */}
-                <div>
-                  <div className="flex justify-between items-center mb-2">
-                    <Label className="text-sage font-medium">Kapha (Earth/Water)</Label>
-                    <span className="text-sm font-bold text-ink">20%</span>
-                  </div>
-                  <div className="w-full h-2 bg-parchment rounded-full overflow-hidden">
-                    <div className="h-full bg-sage" style={{ width: '20%' }}></div>
-                  </div>
-                </div>
+                ))}
               </CardContent>
             </Card>
+          )}
+        </div>
 
-            {/* AI Insights */}
-            <Card>
-              <CardContent className="pt-6">
-                <div className="flex items-center gap-2 mb-3">
-                  <span className="text-lg">✨</span>
-                  <Label className="text-maroon font-bold">VaidyaAI Insights</Label>
-                </div>
-                <Body size="sm" className="text-muted-foreground">
-                  Pattern detected: Seasonal transition (Sharad Ritu) is likely aggravating the Pitta element. Consider cooling (Shitavirya) therapies rather than aggressive cleansing.
-                </Body>
-              </CardContent>
-            </Card>
+        {/* Right: mixes, vikriti, CTA */}
+        <div className="space-y-4">
+          <Card>
+            <CardHeader>
+              <Label className="text-maroon font-bold">Constitution (Prakriti)</Label>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <DoshaBar label="Pitta (Fire/Water)" pct={p.pitta} textClass="text-maroon" barClass="bg-maroon" />
+              <DoshaBar label="Vata (Air/Ether)" pct={p.vata} textClass="text-gold" barClass="bg-gold" />
+              <DoshaBar label="Kapha (Earth/Water)" pct={p.kapha} textClass="text-sage" barClass="bg-sage" />
+            </CardContent>
+          </Card>
 
-            {/* CTA Button */}
+          <Card>
+            <CardHeader>
+              <Label className="text-maroon font-bold">Current state (Vikriti)</Label>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Body className="font-medium text-ink">{v.imbalance}</Body>
+              <DoshaBar label="Pitta" pct={v.pitta} textClass="text-maroon" barClass="bg-maroon" />
+              <DoshaBar label="Vata" pct={v.vata} textClass="text-gold" barClass="bg-gold" />
+              <DoshaBar label="Kapha" pct={v.kapha} textClass="text-sage" barClass="bg-sage" />
+            </CardContent>
+          </Card>
+
+          <Link href="/treatment" className="block">
             <Button variant="primary" size="lg" className="w-full">
               Generate Treatment Plan
             </Button>
-            <Body size="sm" className="text-center text-muted-foreground">
-              Assessment verified by clinical logic engine v4.2
-            </Body>
-          </div>
-        </div>
-
-        {/* Detailed Attributes Grid */}
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-          {/* Physical Traits */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-parchment flex items-center justify-center">
-                  💪
-                </div>
-                <Heading level={3}>Physical Constitution</Heading>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex justify-between pb-2 border-b border-border text-sm">
-                <span className="text-muted-foreground">Frame</span>
-                <span className="font-bold text-ink">Medium/Athletic</span>
-              </div>
-              <div className="flex justify-between pb-2 border-b border-border text-sm">
-                <span className="text-muted-foreground">Skin Temp</span>
-                <span className="font-bold text-ink">Warm</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Endurance</span>
-                <span className="font-bold text-ink">Moderate</span>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Mental Traits */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-parchment flex items-center justify-center">
-                  🧠
-                </div>
-                <Heading level={3}>Psychological Profile</Heading>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex justify-between pb-2 border-b border-border text-sm">
-                <span className="text-muted-foreground">Memory</span>
-                <span className="font-bold text-ink">Sharp/Analytical</span>
-              </div>
-              <div className="flex justify-between pb-2 border-b border-border text-sm">
-                <span className="text-muted-foreground">Sleep</span>
-                <span className="font-bold text-ink">Interrupted</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Stress Response</span>
-                <span className="font-bold text-ink">Reactive</span>
-              </div>
-            </CardContent>
-          </Card>
-
-          {/* Digestive Traits */}
-          <Card>
-            <CardHeader>
-              <div className="flex items-center gap-3">
-                <div className="w-10 h-10 rounded-full bg-parchment flex items-center justify-center">
-                  🔥
-                </div>
-                <Heading level={3}>Digestive Profile</Heading>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-3">
-              <div className="flex justify-between pb-2 border-b border-border text-sm">
-                <span className="text-muted-foreground">Agni (Digestion)</span>
-                <span className="font-bold text-ink">Sharp/Variable</span>
-              </div>
-              <div className="flex justify-between pb-2 border-b border-border text-sm">
-                <span className="text-muted-foreground">Appetite</span>
-                <span className="font-bold text-ink">Irregular</span>
-              </div>
-              <div className="flex justify-between text-sm">
-                <span className="text-muted-foreground">Digestion Time</span>
-                <span className="font-bold text-ink">2-3 hours</span>
-              </div>
-            </CardContent>
-          </Card>
+          </Link>
+          <Body size="sm" className="text-center text-muted-foreground">
+            AI-assisted assessment, confidence {Math.round(result.confidence * 100)}%. The practitioner must review it before any clinical decision.
+          </Body>
         </div>
       </div>
-    </AppShell>
+    </div>
   )
 }
